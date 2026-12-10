@@ -6,3 +6,4 @@ dist/
 subsync_settings.json
 test/tmp/
 *.srt.original
+SubSync.exe
