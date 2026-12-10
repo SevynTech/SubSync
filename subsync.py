@@ -63,11 +63,18 @@ def say_nothing(*_, **__):
 
 
 def tool(name):
-    """ffmpeg/ffprobe: next to SubSync (tools\\), else on the PATH."""
-    for p in (HERE / "tools" / f"{name}.exe", HERE / "tools" / name):
-        if p.is_file():
-            return str(p)
-    return name
+    """ffmpeg or ffprobe: from PATH, else next to ffmpeg, else where winget just put it (not on PATH yet)."""
+    import shutil
+    found = shutil.which(name)
+    if found:
+        return found
+    ff = shutil.which("ffmpeg")
+    if ff and (Path(ff).parent / f"{name}.exe").exists():
+        return str(Path(ff).parent / f"{name}.exe")
+    links = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Links" / f"{name}.exe"
+    if links.exists():
+        return str(links)
+    raise RuntimeError(f"{name} was not found; install ffmpeg (winget install Gyan.FFmpeg).")
 
 
 def load_settings():
@@ -176,7 +183,7 @@ def mark_running():
     global _running_mark
     if os.name == "nt" and _running_mark is None:
         import ctypes
-        _running_mark = ctypes.windll.kernel32.CreateMutexW(None, False, "SubSyncRunning")
+        _running_mark = ctypes.windll.kernel32.CreateMutexW(None, False, "SevynTech.SubSync")
         try:
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("SevynTech.SubSync")
         except Exception:
