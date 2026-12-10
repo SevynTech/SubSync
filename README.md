@@ -18,6 +18,18 @@ ntfy server for notifications, if you choose to set one up.
 see. Both read the subtitles, so both do better when the subtitles are in step. SubSync comes with each of them and
 is also a program on its own. The three look and work the same and use the same Plex libraries.
 
+- **ProfMute** has SubSync fix the subtitle file right after Whisper has listened to the movie, using the words
+  Whisper heard, so nothing is listened to twice. Its check of the swearing against the subtitles then lines up line
+  by line, and its clean subtitles come out in step too. (ProfMute's Settings: **Put the subtitles in step first
+  (SubSync)**.)
+- **FamilyCut** has SubSync fix the subtitle file before a scan reads it, so the dialogue flags land on the right
+  moments. (FamilyCut's Settings: **Put the subtitles in step with the movie first (SubSync)**.) FamilyCut keeps its
+  own copy of the subtitles each scan read, so fixing a movie's subtitles later never moves the flags of a scan
+  already done.
+
+Both are on to start with, and whether the original is kept is the choice you make here (**Keep the original as a
+backup**).
+
 ## Two ways to sync
 
 **Quick** listens for when people speak, using a small voice detector on the processor (about a minute for a
@@ -30,9 +42,13 @@ two-hour movie, no graphics card needed). It fits the lines onto the voice and f
 When the subtitles are from another cut of the movie, Quick says so rather than guess.
 
 **Thorough** has Whisper, the speech recognition ProfMute uses, write down what is said, with the time of every
-word. Each line is then placed by its own words, so Thorough also fixes subtitles from another cut:
+word. Three words in a row found in both the subtitles and what Whisper heard tie a line to its place in the movie.
+Lines from another cut come in blocks, each block late or early by its own amount, so Thorough finds the blocks and
+moves each one as a whole, keeping the subtitle maker's own timing inside it. That fixes subtitles from another cut:
 
 - Lines for scenes your movie does not have are taken out.
+- A line Whisper did not catch (a whisper, a song, a line under loud music) stays, moved with its block. Only lines
+  where the subtitles have a scene the movie does not are taken out.
 - Scenes your movie has but the subtitles do not have stay without lines, unless you tick **Thorough: add lines
   where the subtitles have none**: then those scenes get lines made from what Whisper heard. Whisper is good but not
   perfect, so read those lines as a close transcript, not as the official subtitles.
@@ -49,8 +65,13 @@ SubSync was tested on movies whose subtitles were known to be right, and on copi
 - **Already right:** SubSync leaves them alone. Subtitles usually show a moment before the voice starts, so anything
   within a quarter of a second counts as in step.
 - **Early, late or another speed:** Quick puts them back to within about a tenth of a second.
-- **Another cut:** Thorough took out the lines for scenes the movie did not have and placed the rest within a few
-  tenths of a second (half of them within 0.05 s).
+- **Another cut:** subtitles with three extra scenes, one scene missing and everything 3 s late. Thorough took out
+  all the extra lines, lost 1 real line out of about 1,400 and put the rest back within 0.02 s. With the word times
+  made to wobble by up to 1.5 s (with a real transcript, the place worked out for a single line wobbles about
+  that much), the rest were still within half a second.
+- **ProfMute's own transcript:** on a movie whose subtitles were 2.3 s late, Thorough with the words ProfMute had
+  already heard moved every line by that amount and took none out. With a made-up 2-minute scene of 40 lines added,
+  it took out those 40 and 2 real lines next to them.
 
 Quick can be fooled where voices are buried under loud music or a battle, which is why it leaves other cuts to
 Thorough. Thorough needs English speech and English subtitles.
@@ -98,7 +119,9 @@ SubSync\.venv\Scripts\python.exe subsync.py "Movie (2014).mkv" --srt "Movie (201
 SubSync\.venv\Scripts\python.exe subsync.py "Movie (2014).mkv" --check
 ```
 
-`--method` is `auto` (the default), `quick` or `thorough`.
+`--method` is `auto` (the default), `quick` or `thorough`. `--heard words.json` gives Thorough words already heard
+(`[[start, end, word], ...]`, as ProfMute does) instead of listening. `--keep-as-set` keeps the original only if
+**Keep the original as a backup** is ticked in the window (what ProfMute and FamilyCut use).
 
 ## Notifications
 
@@ -109,7 +132,8 @@ and topic are used to start with.
 ## Uninstalling
 
 Uninstall SubSync from Windows' **Installed apps**. It asks whether to also remove its settings and what it has heard;
-your subtitle files are never removed.
+your subtitle files are never removed. When ProfMute's or FamilyCut's installer put SubSync on your PC, their
+uninstallers offer to remove it too (unticked, so ProfMute and FamilyCut can keep using it).
 
 ## License
 

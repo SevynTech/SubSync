@@ -104,6 +104,27 @@ def sister_settings():
     return out
 
 
+def keep_familycut_copy(movie, srt):
+    """Before a subtitle file is rewritten: a FamilyCut scan of this movie that read it gets its own copy first
+    (FamilyCut's flags point at the lines of the file as it was scanned; FamilyCut keeps that copy as
+    work\\<movie>-<hash>\\subtitles.en.srt and reads it instead). Its newer scans keep their copy themselves."""
+    local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs"
+    movie = Path(movie)
+    key = hashlib.sha1(os.path.normcase(os.path.abspath(movie)).encode()).hexdigest()[:8]
+    for d in (local / "FamilyCut", Path(r"C:\Projects\FamilyCut")):
+        folder = d / "work" / f"{movie.stem[:40]}-{key}"
+        own = folder / "subtitles.en.srt"
+        for results in (folder / (movie.stem + ".familycut.json"), movie.with_name(movie.stem + ".familycut.json")):
+            try:
+                scanned = json.loads(results.read_text(encoding="utf-8")).get("srt")
+            except (OSError, ValueError, AttributeError):
+                continue
+            if scanned and os.path.normcase(os.path.abspath(scanned)) == os.path.normcase(os.path.abspath(srt)) \
+                    and not own.exists():
+                folder.mkdir(parents=True, exist_ok=True)
+                own.write_bytes(Path(srt).read_bytes())
+
+
 LIBRARIES = ("movies", "tv")
 
 
@@ -582,42 +603,42 @@ def thorough(cues, heard, fill=False):
     if len(pinned) < max(10, len(cues) // 20):
         return {"kind": "unsure", "method": "thorough", "why": f"Only {len(pinned)} of {len(cues)} lines could be "
                 "matched to what was said: are these subtitles for this movie, and in English?"}
-    keys = sorted(pinned)
+    blocks = _blocks(sorted(pinned.items()))
     offsets = [None] * len(cues)
-    for li in keys:
-        offsets[li] = pinned[li]
+    for blk in blocks:                          # a block's lines, pinned or not: its offset
+        for li in range(blk["first"], blk["last"] + 1):
+            offsets[li] = blk["offset"]
+    for li in range(blocks[0]["first"]):        # before the first block and after the last: theirs
+        offsets[li] = blocks[0]["offset"]
+    for li in range(blocks[-1]["last"] + 1, len(cues)):
+        offsets[li] = blocks[-1]["offset"]
     hstarts = [h[0] for h in hw]
-    for a, b in zip([None] + keys, keys + [None]):             # the lines between two pinned ones
-        lo = 0 if a is None else a + 1
-        hi = len(cues) if b is None else b
-        if lo >= hi:
-            continue
-        oa = None if a is None else pinned[a]
-        ob = None if b is None else pinned[b]
-        if oa is not None and ob is not None and abs(oa - ob) < NOISE:
-            for li in range(lo, hi):
-                offsets[li] = oa + (ob - oa) * (li - a) / (b - a)
-            continue
-        room_lo = -1e9 if a is None else cues[a][1] - oa       # the movie between the two pinned lines
-        room_hi = 1e9 if b is None else cues[b][0] - ob
-        for li in range(lo, hi):
+    for A, B in zip(blocks, blocks[1:]):        # the lines between two blocks: where the cuts differ
+        oa, ob = A["offset"], B["offset"]
+        room_lo, room_hi = cues[A["last"]][1] - oa, cues[B["first"]][0] - ob   # the movie between the two blocks
+        extra = ob - oa > NOISE                 # the subtitles have more here than the movie: a scene it lacks
+        mid = (cues[A["last"]][1] + cues[B["first"]][0]) / 2
+        for li in range(A["last"] + 1, B["first"]):
             s, e, body = cues[li]
             want = set(tokens(plain(body)))
-            best = None
-            for o in (x for x in (oa, ob) if x is not None):
+            fits = []
+            for o in (oa, ob):
                 ns, ne = s - o, e - o
-                if ns < room_lo - 0.2 or ne > room_hi + 0.2 or ns < 0:
+                if ns < room_lo - 0.2 or ne > room_hi + 0.2:
                     continue
                 j0, j1 = bisect.bisect_left(hstarts, ns - 1), bisect.bisect_right(hstarts, ne + 1)
                 got = {hw[j][2] for j in range(j0, j1)}
-                hit = len(want & got) / max(1, len(want))
-                if best is None or hit > best[0]:
-                    best = (hit, o)
-            if best and (best[0] >= 0.3 or not want):
-                offsets[li] = best[1]
+                fits.append((len(want & got) / max(1, len(want)), (o == oa) == (s < mid), o))
+            best = max(fits) if fits else None
+            # a line Whisper did not hear stays where there is room for it (ProfMute goes by the subtitles for the
+            # words Whisper missed), except where the subtitles have a scene the movie does not
+            if best and (best[0] >= 0.3 or not want or not extra):
+                offsets[li] = best[2]
+            else:
+                offsets[li] = None
     new, dropped = [], 0
     for (s, e, body), o in zip(cues, offsets):
-        if o is None:
+        if o is None or e - o <= 0:
             dropped += 1
             continue
         new.append([s - o, e - o, body])
@@ -626,10 +647,51 @@ def thorough(cues, heard, fill=False):
     if fill:
         new, added = fill_gaps(new, heard)
     runs = stretches(cues, offsets)
-    return {"kind": "cut" if any(r["offset"] is None and r["lines"] >= 3 for r in runs) or
-            len({round(r["offset"]) for r in runs if r["offset"] is not None and r["lines"] >= 8}) > 1 else "simple",
-            "method": "thorough", "cues": new, "dropped": dropped, "added": added, "pinned": len(pinned),
-            "offset": sorted(pinned.values())[len(pinned) // 2], "runs": runs}
+    big = [blk for blk in blocks if blk["last"] - blk["first"] >= 7]
+    return {"kind": "cut" if len(big) > 1 or any(r["offset"] is None and r["lines"] >= 3 for r in runs)
+            else "simple", "method": "thorough", "cues": new, "dropped": dropped, "added": added,
+            "pinned": len(pinned), "offset": max(blocks, key=lambda blk: blk["last"] - blk["first"])["offset"],
+            "runs": runs}
+
+
+def _blocks(pinned, window=9, step=1.0, least=3):
+    """The pinned lines [(line, offset)] in blocks that each have one offset: the stretches between the places where
+    the cuts differ. One line's offset wobbles by a second or so (where its words fall in it is a guess), so the
+    offsets are smoothed first (a running median of `window` lines, which keeps a real jump sharp); a block starts
+    where the smoothed offset moves `step` s or more, and one of under `least` pinned lines joins a neighbour.
+    -> [{"first", "last" (line numbers), "offset" (the median of its lines)}]"""
+    offs = [o for _, o in pinned]
+    h = window // 2
+    smooth = [sorted(offs[max(0, k - h):k + h + 1])[len(offs[max(0, k - h):k + h + 1]) // 2] for k in range(len(offs))]
+    groups = [[0]]
+    for k in range(1, len(offs)):
+        here = sorted(smooth[g] for g in groups[-1])[len(groups[-1]) // 2]
+        if abs(smooth[k] - here) >= step:
+            groups.append([k])
+        else:
+            groups[-1].append(k)
+    merged = []
+    for g in groups:                            # too few lines for a block of its own: into the nearer neighbour
+        if len(g) < least and merged:
+            merged[-1] += g
+        else:
+            merged.append(g)
+    if len(merged) > 1 and len(merged[0]) < least:
+        merged[1] = merged[0] + merged[1]
+        merged.pop(0)
+    out = []
+    for g in merged:
+        vals = sorted(offs[k] for k in g)
+        o = vals[len(vals) // 2]
+        if out and abs(o - out[-1]["offset"]) < step:       # the same offset again after a merge: one block
+            out[-1]["last"] = pinned[g[-1]][0]
+            out[-1]["_v"] += vals
+            out[-1]["offset"] = sorted(out[-1]["_v"])[len(out[-1]["_v"]) // 2]
+            continue
+        out.append({"first": pinned[g[0]][0], "last": pinned[g[-1]][0], "offset": o, "_v": vals})
+    for blk in out:
+        del blk["_v"]
+    return out
 
 
 def _increasing(pairs):
@@ -777,6 +839,7 @@ def sync(movie, srt=None, method="auto", keep=False, fill=False, check=False, mo
         save_status(srt, *short_words(plan, False))
         return result
     new = tidy(plan["cues"], duration(movie))
+    keep_familycut_copy(movie, srt)
     if keep:
         backup = Path(str(srt) + ".original")
         if not backup.exists():
@@ -795,6 +858,8 @@ def main():
     ap.add_argument("--srt", help="the subtitle file (default: the one next to the movie)")
     ap.add_argument("--method", choices=["auto", "quick", "thorough"], default="auto")
     ap.add_argument("--keep", action="store_true", help="keep the original as <name>.srt.original")
+    ap.add_argument("--keep-as-set", action="store_true",
+                    help="keep the original if that is set in SubSync's window (for ProfMute and FamilyCut)")
     ap.add_argument("--fill", action="store_true", help="Thorough: lines from Whisper's words where there are none")
     ap.add_argument("--check", action="store_true", help="only say how far off the subtitles are")
     ap.add_argument("--model", default=load_settings().get("model", DEFAULT_MODEL))
@@ -809,7 +874,8 @@ def main():
     heard = json.loads(Path(a.heard).read_text(encoding="utf-8")) if a.heard else None
     t0 = time.time()
     try:
-        r = sync(a.movie, a.srt, a.method, a.keep, a.fill, a.check, a.model, a.device, heard, say)
+        keep = a.keep or (a.keep_as_set and bool(load_settings().get("keep_original", False)))
+        r = sync(a.movie, a.srt, a.method, keep, a.fill, a.check, a.model, a.device, heard, say)
     except RuntimeError as e:
         print(e)
         if a.json:

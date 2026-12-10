@@ -15,3 +15,7 @@ The first release.
   file and its status; a queue; messages; Check only; Choose subtitles....
 - **Keep the original as a backup**, off to start with: `Movie.en.srt.original`, which Plex does not show.
 - **Notifications on your phone** through ntfy, when each movie or the queue is done.
+- **Comes with ProfMute and FamilyCut.** ProfMute hands SubSync the words Whisper heard, so its subtitles are fixed
+  without a second listen; FamilyCut has SubSync fix the subtitles before each scan. Both follow **Keep the original
+  as a backup** (`--keep-as-set`). Before SubSync changes the subtitles of a movie FamilyCut has already scanned,
+  FamilyCut gets its own copy of them, so that scan's flags stay where they were.

@@ -2,7 +2,9 @@
 them lost, times jittered), and the subtitles to fix are those with three extra scenes put in, one scene taken
 out and everything shifted. Thorough should take out exactly the extra lines, put the rest back where they belong,
 and (fill) write lines for the scene the subtitles lack.
-    uv run python test/thorough_check.py <in-sync.srt> <unrelated.srt>"""
+    uv run python test/thorough_check.py <in-sync.srt> <unrelated.srt> [line wobble, s]
+The line wobble moves all the words heard in a line by up to that much (Whisper's word times in ProfMute's
+transcripts wobble by a second or so)."""
 import random
 import sys
 sys.path.insert(0, r"C:\Projects\SubSync")
@@ -11,13 +13,15 @@ import subsync as ss
 random.seed(7)
 truth = ss.read_srt(sys.argv[1])["cues"]
 other = ss.read_srt(sys.argv[2])["cues"]
+WOBBLE = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
 heard = []
 for s, e, body in truth:
+    wob = random.uniform(-WOBBLE, WOBBLE)
     ws = ss.plain(body).split()
     for k, w in enumerate(ws):
         if random.random() < 0.25:
             continue
-        t = s + (e - s) * k / max(1, len(ws)) + random.uniform(-0.15, 0.15)
+        t = s + (e - s) * k / max(1, len(ws)) + random.uniform(-0.15, 0.15) + wob
         heard.append([round(t, 3), round(t + 0.3, 3), w])
 heard.sort()
 
