@@ -14,6 +14,8 @@ The first release.
 - **The suite's window**: your Plex movie and TV libraries, as in ProfMute and FamilyCut, with each movie's subtitle
   file and its status; a queue; messages; Check only; Choose subtitles....
 - **Dark title bars** on every SubSync window, as in ProfMute.
+- **Stop the running job** asks whether to stop just that job or the whole queue (the same in ProfMute and
+  FamilyCut).
 - **Keep the original as a backup**, off to start with: `Movie.en.srt.original`, which Plex does not show.
 - **Notifications on your phone** through ntfy, when each movie or the queue is done.
 - **Comes with ProfMute and FamilyCut.** ProfMute hands SubSync the words Whisper heard, so its subtitles are fixed

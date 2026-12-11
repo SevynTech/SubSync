@@ -335,12 +335,23 @@ class Home(tk.Tk):
                 self.qtree.delete(iid)
 
     def stop_job(self):
-        if self.proc and self.proc.poll() is None and messagebox.askyesno(
-                "SubSync", "Stop the running job? The subtitle file is only changed at the very end, so it stays as "
-                "it was.", parent=self):
-            self.job["stopping"] = True
-            subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True,
-                           creationflags=ss.NO_WINDOW)
+        """Stop the running job: only it (the queue goes on with the next) or the whole queue (lv.ask_stop, the same
+        in ProfMute and FamilyCut)."""
+        if not (self.proc and self.proc.poll() is None):
+            return
+        waiting = [j for j in self.jobs if j["state"] == "waiting"]
+        job = self.job
+        what = lv.ask_stop(self, "SubSync", f"Stop {job['movie'].stem}? The subtitle file is only changed at the very "
+                           "end, so it stays as it was.", len(waiting))
+        if not what or job is not self.job or not (self.proc and self.proc.poll() is None):
+            return
+        if what == "all":
+            for j in waiting:
+                j["state"] = "not run"
+                self.qtree.set(j["id"], "state", "not run")
+        job["stopping"] = True
+        subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True,
+                       creationflags=ss.NO_WINDOW)
 
     def start_next(self):
         job = next((j for j in self.jobs if j["state"] == "waiting"), None)
