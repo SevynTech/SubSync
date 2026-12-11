@@ -17,6 +17,7 @@ The first release.
 - **Stop the running job** asks whether to stop just that job or the whole queue (the same in ProfMute and
   FamilyCut).
 - **Settings in tabs** (Plex, Notifications), as in FamilyCut and ProfMute.
+- **NVIDIA's libraries are stored once** when ProfMute and SubSync are both installed: the files that are the same in both (about 2 GB) become one file with two names (hard links), so either program can still be uninstalled on its own.
 - **Shut down the PC when the queue is done**, under the queue, as in FamilyCut and ProfMute.
 - **Keep the original as a backup**, off to start with: `Movie.en.srt.original`, which Plex does not show.
 - **Notifications on your phone** through ntfy, when each movie or the queue is done.
