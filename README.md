@@ -137,11 +137,12 @@ Thorough. Thorough needs English speech and English subtitles.
 
 ## Install
 
-Download `SubSync-Setup-1.0.0.exe` from the Releases page and run it. It installs for your Windows user only (no
-administrator rights) and downloads Python and the libraries it uses (about 1.5 GB). ProfMute's and FamilyCut's
-installers install SubSync too.
+Download `SubSync-Setup-<version>.exe` from the [releases](https://github.com/SevynTech/SubSync/releases) and run
+it. It installs for your Windows user only (no administrator rights needed) and downloads Python and the libraries
+it uses (about 1.5 GB). ProfMute's and FamilyCut's installers install SubSync too.
 
-Windows will warn that the file is unsigned: choose **More info**, then **Run anyway**.
+Windows may show "Windows protected your PC" because the file is not signed. Choose **More info**, then
+**Run anyway**.
 
 ## Using it
 
