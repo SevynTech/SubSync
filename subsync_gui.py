@@ -187,6 +187,14 @@ class Home(tk.Tk):
         self.job_note = ttk.Label(right, style="Muted.TLabel", wraplength=390, justify="left")
         self.job_note.pack(anchor="w")
         ttk.Label(right, text="Queue", style="Head.TLabel").pack(anchor="w", pady=(12, 4))
+        self.shutdown = tk.BooleanVar(value=False)     # the same box, in the same place, as in FamilyCut and ProfMute
+        box = ttk.Checkbutton(right, text="Shut down the PC when the queue is done", variable=self.shutdown)
+        box.pack(side="bottom", anchor="w", pady=(8, 0))
+        lv.Tooltip(box, "Ticked, SubSync shuts the PC down when the last job in the queue is done (a job you stop "
+                        "yourself does not count). Windows gives two minutes' notice first (type shutdown -a in the "
+                        "Start menu's Run box, or a command prompt, to stop it). SubSync never waits for you, so "
+                        "there is nothing to carry on afterwards: every subtitle file is saved as soon as its job is "
+                        "done. You can tick or untick this while the queue runs.")
         qb = ttk.Frame(right)
         qb.pack(side="bottom", anchor="w", pady=(6, 0))
         ttk.Button(qb, text="Remove", command=self.remove_jobs).pack(side="left")
@@ -424,6 +432,11 @@ class Home(tk.Tk):
             self.tell("done", "SubSync: the queue is done", f"{ok} movie(s) done" + (f", {failed} failed" if failed
                                                                                        else "") + ".")
             self.done_count = {"ok": 0, "failed": 0}
+            if self.shutdown.get() and state != "stopped":   # (FamilyCut's and ProfMute's queues do it the same way)
+                lv.shut_down("SubSync")
+                self.log("The PC shuts down in 2 minutes (shutdown -a stops that).")
+                self.job_note.configure(text=self.job_note.cget("text") + " The PC shuts down in 2 minutes (run "
+                                        "\"shutdown -a\" to stop that).")
 
     def tell(self, event, title, message):
         notify.send(ss.load_ntfy(), event, title, message, notify.NORMAL, (), "SubSync",
