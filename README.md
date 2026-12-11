@@ -11,12 +11,55 @@ Everything runs on your own PC. Nothing about your movies or subtitles is sent a
 contacts are the place it downloads the Whisper speech model from the first time it is needed (Hugging Face) and an
 ntfy server for notifications, if you choose to set one up.
 
+## The three programs together
+
+ProfMute, FamilyCut and SubSync are made to work together, and each one also works on its own.
+
+| Program | What it does | What it gives you |
+|---|---|---|
+| **SubSync** | Puts a movie's subtitles in step with it | The same subtitle file, fixed |
+| **[ProfMute](https://github.com/SevynTech/ProfMute)** | Mutes the swearing, or says a clean word in its place in the actor's own voice | A ProfMute Edition, with clean subtitles |
+| **[FamilyCut](https://github.com/SevynTech/FamilyCut)** | Points out the scenes and lines a parent may want to know about, and cuts the ones you choose | A FamilyCut Edition, with the language cleaned by ProfMute |
+
+**How they hand work to each other**
+
+- FamilyCut has SubSync put the subtitles in step before a scan reads them, so the dialogue flags land on the right
+  lines.
+- FamilyCut's **Clean the language** sends ProfMute one movie or a whole batch. Your answers in ProfMute come back to
+  FamilyCut, so each FamilyCut Edition has both your scene choices and the clean language. When you cut nothing,
+  FamilyCut has ProfMute make a ProfMute Edition instead.
+- ProfMute has SubSync fix the subtitles right after Whisper has listened to the movie, using the words Whisper heard,
+  so the movie is not listened to twice.
+- Either program's SubSync step can be turned off in its Settings.
+
+A movie through all three: **Scan** in FamilyCut (SubSync first), **Review** the flagged scenes, **Clean the
+language** (ProfMute), then **Make** the FamilyCut Edition.
+
+**What they share**
+
+- They look and work the same: the same list of movies and TV shows, the same **Show** filter, and Ctrl+A to pick
+  every movie showing.
+- Their lists show each other's work. FamilyCut's and ProfMute's lists both have a column for each program's
+  editions, and a **SubSync** column with what SubSync last made of each movie's subtitles, whichever program ran it.
+- Settings are typed in once. Until you set its own, FamilyCut uses ProfMute's Plex libraries, Plex server and ntfy
+  notifications, and SubSync uses FamilyCut's or ProfMute's libraries and ntfy.
+- They take turns on the graphics card: FamilyCut's queue waits while ProfMute is open, and SubSync's Thorough is
+  best run when the other two are not busy.
+
+**What installs what**
+
+- FamilyCut's installer also installs ProfMute and SubSync, or updates them if yours are too old.
+- ProfMute's installer also installs SubSync.
+- SubSync's installer installs only SubSync.
+- Each uninstaller offers to remove the programs its installer put on your PC. Those boxes start unticked, so the
+  other programs keep working. Your editions and subtitle files are never removed.
+
+ProfMute never needs FamilyCut, and SubSync needs neither of them.
+
 ## Its sister programs: ProfMute and FamilyCut
 
-[ProfMute](https://github.com/SevynTech/ProfMute) mutes the swearing in a movie and
-[FamilyCut](https://github.com/SevynTech/FamilyCut) helps parents cut the scenes they do not want their children to
-see. Both read the subtitles, so both do better when the subtitles are in step. SubSync comes with each of them and
-is also a program on its own. The three look and work the same and use the same Plex libraries.
+ProfMute and FamilyCut both read the subtitles, so both do better when the subtitles are in step. Here is
+how each one uses SubSync.
 
 - **ProfMute** has SubSync fix the subtitle file right after Whisper has listened to the movie, using the words
   Whisper heard, so nothing is listened to twice. Its check of the swearing against the subtitles then lines up line
