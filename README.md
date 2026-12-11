@@ -27,7 +27,7 @@ ProfMute, FamilyCut and SubSync are made to work together, and each one also wor
   lines.
 - FamilyCut's **Clean the language** sends ProfMute one movie or a whole batch. Your answers in ProfMute come back to
   FamilyCut, so each FamilyCut Edition has both your scene choices and the clean language. When you cut nothing,
-  FamilyCut has ProfMute make a ProfMute Edition instead.
+  it is still a FamilyCut Edition: ProfMute writes it with the picture copied as it is, so it takes minutes.
 - ProfMute has SubSync fix the subtitles right after Whisper has listened to the movie, using the words Whisper heard,
   so the movie is not listened to twice.
 - Either program's SubSync step can be turned off in its Settings.
@@ -179,6 +179,25 @@ SubSync\.venv\Scripts\python.exe subsync.py "Movie (2014).mkv" --check
 SubSync can tell your phone when each movie is done and when the queue is done, through
 [ntfy](https://ntfy.sh): **Settings > Notifications**. If you set up ntfy in ProfMute or FamilyCut, the same server
 and topic are used to start with.
+
+## Building from source
+
+You need [uv](https://docs.astral.sh/uv/) and Windows. To run from a clone of this repository:
+
+```
+uv sync
+uv run python subsync_gui.py
+```
+
+The installer is built by `build_dist.py`, which also needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+(`winget install --id JRSoftware.InnoSetup -e`):
+
+```
+uv run python build_dist.py
+```
+
+It compiles the small launcher (`launcher\SubSync.cs`), copies an explicit list of files into `dist\SubSync`, checks
+that nothing personal went in, and builds `dist\SubSync-Setup-<version>.exe` from it (`installer\SubSync.iss`).
 
 ## Uninstalling
 
