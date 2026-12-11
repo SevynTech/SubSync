@@ -105,7 +105,7 @@ def dark_style(root):
 class Home(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("SubSync")
+        self.title(f"SubSync {ss.VERSION}")
         self.geometry("1300x780")
         self.minsize(1050, 560)
         ss.restore_window(self, "home_window")
