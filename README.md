@@ -28,7 +28,8 @@ is also a program on its own. The three look and work the same and use the same 
   already done.
 
 Both are on to start with, and whether the original is kept is the choice you make here (**Keep the original as a
-backup**).
+backup**). Their lists have a **SubSync** column too: what SubSync last made of each movie's subtitles, whichever of
+the three programs ran it.
 
 ## Two ways to sync
 
