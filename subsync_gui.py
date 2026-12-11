@@ -112,6 +112,7 @@ class Home(tk.Tk):
         self.configure(bg=DARK["bg"])
         dark_style(self)
         self.table = ss.load_status()           # the last result for each subtitle file
+        self.table_seen, self.table_checked = self.status_time(), 0.0
         self.found = {}                         # normcase(movie folder or file) -> (movie file, [subtitle files])
         self.looking = queue.Queue()            # movie folders to look into, in the background
         self.answers = queue.Queue()
@@ -305,7 +306,7 @@ class Home(tk.Tk):
         self.choose_btn.state(["!disabled"] if one else ["disabled"])
 
     def refresh(self, movie):
-        self.table = ss.load_status()
+        self.table, self.table_seen = ss.load_status(), self.status_time()
         self.view.refresh(movie, editions_too=False)
 
     def choose_subtitles(self):
@@ -467,9 +468,32 @@ class Home(tk.Tk):
                     self.job_done(data)
         except queue.Empty:
             pass
+        if time.time() - self.table_checked >= 2:
+            self.status_changed()
         if not self.job:
             self.start_next()
         self.after(200, self.poll)
+
+    @staticmethod
+    def status_time():
+        try:
+            return ss.STATUS.stat().st_mtime_ns
+        except OSError:
+            return None
+
+    def status_changed(self):
+        """ProfMute or FamilyCut ran SubSync while this window is open (they use this SubSync, so its record): the
+        Status column is shown again from the record, the rows changed in place (what is picked stays)."""
+        self.table_checked = time.time()
+        seen = self.status_time()
+        if seen == self.table_seen:
+            return
+        self.table_seen, self.table = seen, ss.load_status()
+        for item in list(self.view.rows):
+            self.view.show(item)
+        only = self.view.filters.get(self.view.only.get())
+        if only:
+            self.view.fill()
 
     # ------------------------------------------------------------------ settings
     def edit_settings(self):
