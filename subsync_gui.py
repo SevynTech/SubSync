@@ -93,6 +93,11 @@ def dark_style(root):
     s.configure("Muted.TLabel", foreground=DARK["muted"])
     s.configure("Head.TLabel", font=("Segoe UI", 14, "bold"))
     s.configure("TProgressbar", background=DARK["accent"], troughcolor=DARK["field"])
+    # Settings tabs, as in FamilyCut
+    s.configure("TNotebook", background=DARK["bg"], borderwidth=0, tabmargins=(2, 4, 2, 0))
+    s.configure("TNotebook.Tab", background=DARK["button"], foreground=DARK["fg"], padding=(14, 4))
+    s.map("TNotebook.Tab", background=[("selected", DARK["bg"]), ("active", DARK["hover"])],
+          lightcolor=[("selected", DARK["bg"])])
     size = round(13 * root.winfo_fpixels("1i") / 96)
     s.configure("Treeview", rowheight=max(size + 8, tkfont.nametofont("TkDefaultFont").metrics("linespace") + 6))
 
@@ -140,7 +145,8 @@ class Home(tk.Tk):
         ttk.Button(self.view.buttons, text="Settings...", command=self.edit_settings).pack(side="right")
 
         self.picked = ttk.Label(right, style="Muted.TLabel", wraplength=390, justify="left",
-                                text="Pick a movie (Ctrl or Shift for several, Ctrl+A for all).")
+                                text="Pick a movie (Ctrl or Shift for several, Ctrl+A for all). A show or a season counts as "
+                                     "all its episodes.")
         self.picked.pack(anchor="w")
         acts = ttk.Frame(right)
         acts.pack(anchor="w", pady=(8, 0))
@@ -279,7 +285,8 @@ class Home(tk.Tk):
     def selection_changed(self):
         items = self.tree.selection()
         if not items:
-            self.picked.configure(text="Pick a movie (Ctrl or Shift for several, Ctrl+A for all).")
+            self.picked.configure(text="Pick a movie (Ctrl or Shift for several, Ctrl+A for all). A show or a season counts as "
+                                     "all its episodes.")
         elif len(items) == 1:
             self.picked.configure(text=self.tree.item(items[0], "text"))
         else:
@@ -323,7 +330,7 @@ class Home(tk.Tk):
             self.next_id += 1
             self.jobs.append(job)
             self.qtree.insert("", "end", iid=job["id"], values=(("Check  " if check else "Sync  ") + movie.stem,
-                                                                 "waiting"))
+                                                                 "Waiting"))
         if notes:
             messagebox.showinfo("SubSync", "Not added:\n" + "\n".join(notes), parent=self)
 
@@ -348,7 +355,7 @@ class Home(tk.Tk):
         if what == "all":
             for j in waiting:
                 j["state"] = "not run"
-                self.qtree.set(j["id"], "state", "not run")
+                self.qtree.set(j["id"], "state", "Not run")
         job["stopping"] = True
         subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True,
                        creationflags=ss.NO_WINDOW)
@@ -359,7 +366,7 @@ class Home(tk.Tk):
             return False
         job["state"] = "running"
         self.job = job
-        self.qtree.set(job["id"], "state", "running")
+        self.qtree.set(job["id"], "state", "Running")
         job["json"] = Path(tempfile.gettempdir()) / f"subsync-{os.getpid()}-{job['id']}.json"
         cmd = [str(CONSOLE_PY), "-u", str(ss.HERE / "subsync.py"), str(job["movie"]), "--srt", str(job["srt"]),
                "--method", job["method"], "--json", str(job["json"])]
@@ -407,7 +414,7 @@ class Home(tk.Tk):
         else:
             state, words = "done", result.get("text", "Done.")
         job["state"] = state
-        self.qtree.set(job["id"], "state", state)
+        self.qtree.set(job["id"], "state", state.capitalize())
         self.done_count["ok" if state == "done" else "failed"] += state in ("done", "failed")
         self.refresh(job["movie"])
         self.tell("each", f"{'Checked' if job['check'] else 'Synced'}: {job['movie'].stem}", words)
@@ -457,8 +464,13 @@ class Home(tk.Tk):
         win.title("SubSync - Settings")
         win.transient(self)
         win.configure(bg=DARK["bg"])
-        box = ttk.Frame(win, padding=16)
-        box.pack(fill="both", expand=True)
+        outer = ttk.Frame(win, padding=14)            # tabs, as in FamilyCut's and ProfMute's Settings
+        outer.pack(fill="both", expand=True)
+        tabs = ttk.Notebook(outer)
+        tabs.pack(fill="both", expand=True)
+        box, alerts = (ttk.Frame(tabs, padding=18) for _ in range(2))
+        tabs.add(box, text="  Plex  ")
+        tabs.add(alerts, text="  Notifications  ")
         ttk.Label(box, text="Plex libraries", style="Head.TLabel").grid(row=0, column=0, columnspan=3, sticky="w")
         ttk.Label(box, style="Muted.TLabel", wraplength=640, justify="left", text=(
             "The folders of your Plex movie and TV libraries, so they are listed here. Until you set them, the ones "
@@ -471,8 +483,8 @@ class Home(tk.Tk):
             ttk.Entry(box, textvariable=var, width=60).grid(row=r, column=1, sticky="ew", padx=8, pady=3)
             ttk.Button(box, text="Browse...", command=lambda v=var: v.set(
                 filedialog.askdirectory(parent=win, initialdir=v.get() or None) or v.get())).grid(row=r, column=2)
-        ttk.Separator(box).grid(row=4, column=0, columnspan=3, sticky="ew", pady=14)
-        get_ntfy = notify.rows(box, 5, ss.load_ntfy(), "SubSync", NOTIFY_EVENTS)
+        alerts.columnconfigure(1, weight=1)
+        get_ntfy = notify.rows(alerts, 0, ss.load_ntfy(), "SubSync", NOTIFY_EVENTS)
 
         def save():
             try:
@@ -484,10 +496,10 @@ class Home(tk.Tk):
             self.found.clear()
             self.view.load()
 
-        bottom = ttk.Frame(box)
-        bottom.grid(row=20, column=0, columnspan=3, sticky="e", pady=(16, 0))
-        ttk.Button(bottom, text="Cancel", command=win.destroy).pack(side="right")
-        ttk.Button(bottom, text="Save", style="Big.TButton", command=save).pack(side="right", padx=6)
+        bottom = ttk.Frame(outer)
+        bottom.pack(anchor="e", pady=(12, 0))
+        ttk.Button(bottom, text="Save", command=save).pack(side="left")
+        ttk.Button(bottom, text="Cancel", command=win.destroy).pack(side="left", padx=(8, 0))
         win.grab_set()
 
     def close(self):
