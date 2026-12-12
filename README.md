@@ -11,6 +11,10 @@ Everything runs on your own PC. Nothing about your movies or subtitles is sent a
 contacts are the place it downloads the Whisper speech model from the first time it is needed (Hugging Face) and an
 ntfy server for notifications, if you choose to set one up.
 
+![SubSync's window: the movie library with each movie's subtitle file and what SubSync made of it, the Sync buttons and the queue on the right](docs/subsync-main.png)
+
+*The titles in this picture are made up.*
+
 ## The three programs together
 
 ProfMute, FamilyCut and SubSync are made to work together, and each one also works on its own.
