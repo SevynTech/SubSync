@@ -7,9 +7,9 @@ drift further out as the movie goes on (they were made for a version of the movi
 belong to another cut of the movie altogether: an extended edition or a director's cut, where whole scenes come and
 go. SubSync works out where each line belongs and fixes the `.srt` file.
 
-Everything runs on your own PC. Nothing about your movies or subtitles is sent anywhere. The only things SubSync ever
-contacts are the place it downloads the Whisper speech model from the first time it is needed (Hugging Face) and an
-ntfy server for notifications, if you choose to set one up.
+Everything runs on your own PC. Nothing about your movies or subtitles is sent anywhere. SubSync goes online to
+download the Whisper speech model and the libraries it runs on, and to an ntfy server for notifications if you choose
+to set one up (see [What it connects to](#what-it-connects-to)).
 
 ![SubSync's window: the movie library with each movie's subtitle file and what SubSync made of it, the Sync buttons and the queue on the right](docs/subsync-main.png)
 
@@ -184,6 +184,23 @@ SubSync\.venv\Scripts\python.exe subsync.py "Movie (2014).mkv" --check
 SubSync can tell your phone when each movie is done and when the queue is done, through
 [ntfy](https://ntfy.sh): **Settings > Notifications**. If you set up ntfy in ProfMute or FamilyCut, the same server
 and topic are used to start with.
+
+## What it connects to
+
+SubSync has no account, no telemetry and no update check. It connects to these places, and no others:
+
+- **GitHub and PyPI**, for Python and its libraries, the first time it is started after installing (by `uv`,
+  which comes with it). When ffmpeg is missing, Windows' own `winget` installs it.
+- **Hugging Face**, for the Whisper speech model, the first time Thorough runs.
+- **An ntfy server**, only if you set one. Your ntfy login is only ever sent to the server you typed in.
+
+**Downloads are checked.** Every AI file is fixed to one exact version and has its SHA-256 checksum in
+[downloads.py](downloads.py); every Python package has its checksum in [uv.lock](uv.lock). A file that does not match
+is deleted and not used. Files already on your PC are checked the same way before they are used.
+
+Your settings, with the ntfy password if you set one, are saved as plain text in `subsync_settings.json` in SubSync's
+folder, which is in your own Windows user folder. Anyone who can use your Windows account can read them, so leave
+that file out if you ever share the folder.
 
 ## Building from source
 

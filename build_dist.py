@@ -13,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import downloads
 import subsync as ss
 
 HERE = Path(__file__).resolve().parent
@@ -20,7 +21,8 @@ DIST = HERE / "dist"
 APP = DIST / "SubSync"
 CSC = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
 
-COPY = ["subsync.py", "subsync_gui.py", "editions.py", "libraryview.py", "notify.py", "subsync.ico",
+UV_SHA256 = "2bfbe53d3cc95799e98fa08323b04844fc01d4f8c87dd5c00089e43f6554f162"      # uv 0.13.0, official Windows build
+COPY = ["subsync.py", "subsync_gui.py", "editions.py", "libraryview.py", "notify.py", "downloads.py", "subsync.ico",
         "pyproject.toml", "uv.lock", "README.md", "CHANGELOG.md", "LICENSE", "THIRD-PARTY-NOTICES.md",
         "launcher/SubSync.cs", "launcher/make_icon.py",
         "licenses/uv-LICENSE-MIT.txt", "licenses/uv-LICENSE-APACHE.txt"]
@@ -83,6 +85,9 @@ def main():
     uv = shutil.which("uv")
     if not uv:
         sys.exit("uv.exe not found on this PC; it is needed in the package for first-time setup")
+    if downloads.checksum(uv) != UV_SHA256:
+        sys.exit(f"{uv} is not the uv.exe this package is made with (uv 0.13.0). After updating uv, check the new one "
+                 "against the checksum on uv's release page and change UV_SHA256.")
     (APP / "tools").mkdir(exist_ok=True)
     shutil.copy2(uv, APP / "tools" / "uv.exe")
     problems = leaks(APP, skip={"uv.exe"})

@@ -4,6 +4,7 @@ work/
 log/
 dist/
 subsync_settings.json
+checked-files.json
 test/tmp/
 *.srt.original
 SubSync.exe

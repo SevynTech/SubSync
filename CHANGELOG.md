@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.1 - 2026-12-12
+
+A security update. Thank you to the Reddit user who looked through the code and pointed out that downloads were not
+checked; all three programs were then gone through.
+
+- **The Whisper model is checked before it is used.** The download is fixed to one exact version, and the SHA-256
+  checksum of every file must match the one in the program (`downloads.py`). A model already on your PC is checked once
+  and not downloaded again.
+- **The ntfy login** never leaves the server you typed in: an answer that sends on to another address is refused, with a
+  message that says which address.
+- Programs such as ffmpeg are only started from where they are installed, never from the folder a movie is in, and the
+  sister programs are only looked for where their installers put them or next to this program's folder.
+- **Uninstalling, with Yes to also removing its settings and what it has heard,** removes only SubSync's own files. Before, it removed the whole folder SubSync was installed
+  in, with anything else you had put there.
+- PyAV, the library that reads the sound, is updated to 19.0.2 (19.0.1 was withdrawn by its makers for a memory error).
+- The README now lists everything SubSync connects to.
+
 ## 1.0.0 - 2026-12-12
 
 The first release.

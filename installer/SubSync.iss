@@ -75,6 +75,19 @@ begin
     WizardForm.ProgressGauge.Style := npbstNormal;
 end;
 
+// Only what the program itself writes, by name, and then its folder if nothing else is in it: the folder was chosen
+// by the user, so it may hold things of theirs (an edition saved there, say).
+procedure RemoveOwnFiles();
+var
+  App: String;
+begin
+  App := AddBackslash(ExpandConstant('{app}'));
+  DelTree(App + 'work', True, True, True);
+  DelTree(App + 'log', True, True, True);
+  DeleteFile(App + 'subsync_settings.json');
+  RemoveDir(ExpandConstant('{app}'));
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
@@ -82,7 +95,7 @@ begin
       + 'has heard (kept so a movie is quicker the second time)?' + #13#10#13#10
       + 'Your subtitle files are never removed.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES);
   if (CurUninstallStep = usPostUninstall) and RemoveWork then
-    DelTree(ExpandConstant('{app}'), True, True, True);
+    RemoveOwnFiles();
 end;
 
 [UninstallDelete]
@@ -92,3 +105,4 @@ Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\__pycache__"
 Type: filesandordirs; Name: "{app}\launcher\__pycache__"
 Type: files; Name: "{app}\setup-log.txt"
+Type: files; Name: "{app}\checked-files.json"

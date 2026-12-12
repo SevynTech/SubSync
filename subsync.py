@@ -31,8 +31,13 @@ import time
 from collections import Counter
 from pathlib import Path
 
-VERSION = "1.0.0"
+import downloads
+
+VERSION = "1.0.1"
 HERE = Path(__file__).resolve().parent
+# Programs (ffmpeg and the like) are only run from where they are installed: without this, Windows looks in the current
+# folder first. The programs started from here inherit it.
+os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
 WORK = HERE / "work"
 SETTINGS = HERE / "subsync_settings.json"
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
@@ -95,7 +100,7 @@ def sister_settings():
     local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs"
     out = []
     for name, file in (("FamilyCut", "familycut_settings.json"), ("ProfMute", "profmute_gui.json")):
-        for d in (local / name, Path(r"C:\Projects") / name):
+        for d in (local / name, HERE.parent / name):
             try:
                 out.append(json.loads((d / file).read_text(encoding="utf-8")))
                 break
@@ -111,18 +116,16 @@ def keep_familycut_copy(movie, srt):
     local = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs"
     movie = Path(movie)
     key = hashlib.sha1(os.path.normcase(os.path.abspath(movie)).encode()).hexdigest()[:8]
-    for d in (local / "FamilyCut", Path(r"C:\Projects\FamilyCut")):
+    for d in (local / "FamilyCut", HERE.parent / "FamilyCut"):
         folder = d / "work" / f"{movie.stem[:40]}-{key}"
         own = folder / "subtitles.en.srt"
-        for results in (folder / (movie.stem + ".familycut.json"), movie.with_name(movie.stem + ".familycut.json")):
-            try:
-                scanned = json.loads(results.read_text(encoding="utf-8")).get("srt")
-            except (OSError, ValueError, AttributeError):
-                continue
-            if scanned and os.path.normcase(os.path.abspath(scanned)) == os.path.normcase(os.path.abspath(srt)) \
-                    and not own.exists():
-                folder.mkdir(parents=True, exist_ok=True)
-                own.write_bytes(Path(srt).read_bytes())
+        try:
+            scanned = json.loads((folder / (movie.stem + ".familycut.json")).read_text(encoding="utf-8")).get("srt")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if scanned and os.path.normcase(os.path.abspath(scanned)) == os.path.normcase(os.path.abspath(srt)) \
+                and not own.exists():
+            own.write_bytes(Path(srt).read_bytes())
 
 
 LIBRARIES = ("movies", "tv")
@@ -415,17 +418,18 @@ def load_whisper(name, device, say):
     if device == "cuda" and not gpu:
         raise RuntimeError("No NVIDIA graphics card was found.")
     say(f"Loading Whisper ({name}; the first time it is downloaded)...")
+    files = downloads.whisper(name, say)
     if gpu:
         try:
             kind = "float16" if "float16" in ctranslate2.get_supported_compute_types("cuda") else "default"
-            model = WhisperModel(name, device="cuda", compute_type=kind)
+            model = WhisperModel(files, device="cuda", compute_type=kind)
             list(model.transcribe(np.zeros(SR, dtype=np.float32), language="en")[0])
             return model, "the graphics card"
         except Exception as e:
             if device == "cuda":
                 raise RuntimeError(f"The graphics card could not be used: {str(e).splitlines()[0]}")
             say(f"The graphics card could not be used ({str(e).splitlines()[0]}); using the CPU.")
-    model = WhisperModel(name, device="cpu", compute_type="int8", cpu_threads=max(2, (os.cpu_count() or 4) // 2))
+    model = WhisperModel(files, device="cpu", compute_type="int8", cpu_threads=max(2, (os.cpu_count() or 4) // 2))
     return model, "the CPU, which is much slower"
 
 
