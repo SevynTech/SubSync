@@ -32,6 +32,7 @@ from collections import Counter
 from pathlib import Path
 
 import downloads
+import logins
 
 VERSION = "1.0.1"
 HERE = Path(__file__).resolve().parent
@@ -84,7 +85,7 @@ def tool(name):
 
 def load_settings():
     try:
-        return json.loads(SETTINGS.read_text(encoding="utf-8"))
+        return logins.read(SETTINGS)
     except (OSError, ValueError):
         return {}
 
@@ -92,7 +93,7 @@ def load_settings():
 def save_settings(**changes):
     s = load_settings()
     s.update(changes)
-    SETTINGS.write_text(json.dumps(s, indent=2), encoding="utf-8")
+    logins.write(SETTINGS, s)                    # the ntfy login encrypted
 
 
 def sister_settings():
@@ -102,7 +103,7 @@ def sister_settings():
     for name, file in (("FamilyCut", "familycut_settings.json"), ("ProfMute", "profmute_gui.json")):
         for d in (local / name, HERE.parent / name):
             try:
-                out.append(json.loads((d / file).read_text(encoding="utf-8")))
+                out.append(logins.read(d / file))
                 break
             except (OSError, ValueError):
                 continue

@@ -198,9 +198,10 @@ SubSync has no account, no telemetry and no update check. It connects to these p
 [downloads.py](downloads.py); every Python package has its checksum in [uv.lock](uv.lock). A file that does not match
 is deleted and not used. Files already on your PC are checked the same way before they are used.
 
-Your settings, with the ntfy password if you set one, are saved as plain text in `subsync_settings.json` in SubSync's
-folder, which is in your own Windows user folder. Anyone who can use your Windows account can read them, so leave
-that file out if you ever share the folder.
+**Logins are encrypted.** Your ntfy topic, user name and password are saved in `subsync_settings.json`, in SubSync's
+folder, encrypted by Windows for your Windows account on this PC (Windows' Data Protection API). On another PC or in
+another account the file is of no use: there you type them in again. The three programs can read each other's, so you
+only type them in once.
 
 ## Building from source
 
