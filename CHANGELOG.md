@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 - 2026-12-15
+
+- **Bigger Windows text and small screens.** With Windows' Scale at 125 % or more, or on a laptop screen, the right
+  side of the window could be cut off. Now it grows with the text, its buttons wrap, and it scrolls when the window is
+  too short. The window opens no bigger than the screen it is on, and Settings keeps Save and Cancel in view.
+
 ## 1.0.1 - 2026-12-12
 
 A security update. Thank you to MrLeavingCursed on Reddit, who looked through the code and pointed out that downloads

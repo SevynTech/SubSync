@@ -16,6 +16,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from tkinter import font as tkfont
 
+import fitscreen as fs  # windows that fit the screen at any Windows scaling (shared with FamilyCut and ProfMute)
 import libraryview as lv
 import notify
 import subsync as ss
@@ -106,8 +107,7 @@ class Home(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"SubSync {ss.VERSION}")
-        self.geometry("1300x780")
-        self.minsize(1050, 560)
+        fs.fit(self, 1300, 780, 900, 520)
         ss.restore_window(self, "home_window")
         self.configure(bg=DARK["bg"])
         dark_style(self)
@@ -133,9 +133,13 @@ class Home(tk.Tk):
         self.split = ttk.PanedWindow(self, orient="vertical")
         self.split.pack(fill="both", expand=True, padx=12, pady=(4, 12))
         panes = ttk.Frame(self.split)
-        right = ttk.Frame(panes, padding=(14, 0, 0, 0), width=420)
-        right.pack(side="right", fill="y")
-        right.pack_propagate(False)
+        wide = int(420 * fs.scale(self))                 # (as wide as at 100 %, for the bigger text)
+        side = fs.ScrollArea(panes, width=wide + 18)     # scrolled when the window is too short for all of it
+        side.pack(side="right", fill="y")
+        side.pack_propagate(False)
+        side.grid_propagate(False)
+        right = ttk.Frame(side.inner, padding=(14, 0, 0, 0))
+        right.pack(fill="both", expand=True)
         left = ttk.Frame(panes)
         left.pack(side="left", fill="both", expand=True)
         self.view = lv.LibraryView(
@@ -145,18 +149,16 @@ class Home(tk.Tk):
         self.tree = self.view.tree
         ttk.Button(self.view.buttons, text="Settings...", command=self.edit_settings).pack(side="right")
 
-        self.picked = ttk.Label(right, style="Muted.TLabel", wraplength=390, justify="left",
+        self.picked = ttk.Label(right, style="Muted.TLabel", wraplength=wide - 30, justify="left",
                                 text="Pick a movie (Ctrl or Shift for several, Ctrl+A for all). A show or a season counts as "
                                      "all its episodes.")
         self.picked.pack(anchor="w")
-        acts = ttk.Frame(right)
-        acts.pack(anchor="w", pady=(8, 0))
-        self.sync_btn = ttk.Button(acts, text="Sync", style="Big.TButton", command=lambda: self.queue_jobs(False))
-        self.sync_btn.pack(side="left")
-        self.check_btn = ttk.Button(acts, text="Check only", command=lambda: self.queue_jobs(True))
-        self.check_btn.pack(side="left", padx=6)
-        self.choose_btn = ttk.Button(acts, text="Choose subtitles...", command=self.choose_subtitles)
-        self.choose_btn.pack(side="left")
+        acts = fs.Flow(right, row_gap=6)                  # (rows that wrap when the panel is narrower than they are)
+        acts.pack(anchor="w", fill="x", pady=(8, 0))
+        self.sync_btn = acts.add(ttk.Button(acts, text="Sync", style="Big.TButton",
+                                            command=lambda: self.queue_jobs(False)), 0)
+        self.check_btn = acts.add(ttk.Button(acts, text="Check only", command=lambda: self.queue_jobs(True)))
+        self.choose_btn = acts.add(ttk.Button(acts, text="Choose subtitles...", command=self.choose_subtitles))
 
         opts = ttk.Frame(right)
         opts.pack(anchor="w", fill="x", pady=(12, 0))
@@ -175,7 +177,7 @@ class Home(tk.Tk):
         ttk.Checkbutton(opts, text="Thorough: add lines where the subtitles have none", variable=self.fill,
                         command=lambda: ss.save_settings(fill=self.fill.get())).grid(
             row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        ttk.Label(right, style="Muted.TLabel", wraplength=390, justify="left", text=(
+        ttk.Label(right, style="Muted.TLabel", wraplength=wide - 30, justify="left", text=(
             "Quick listens for when people speak (about a minute a movie, on the processor) and fixes subtitles "
             "that are early, late or made for another speed. Thorough has Whisper write down what is said (a few "
             "minutes on the graphics card) and also fixes subtitles from another cut of the movie: lines for scenes "
@@ -185,7 +187,7 @@ class Home(tk.Tk):
 
         self.bar = ttk.Progressbar(right, mode="determinate", value=0)
         self.bar.pack(fill="x", pady=(14, 4))
-        self.job_note = ttk.Label(right, style="Muted.TLabel", wraplength=390, justify="left")
+        self.job_note = ttk.Label(right, style="Muted.TLabel", wraplength=wide - 30, justify="left")
         self.job_note.pack(anchor="w")
         ttk.Label(right, text="Queue", style="Head.TLabel").pack(anchor="w", pady=(12, 4))
         self.shutdown = tk.BooleanVar(value=False)     # the same box, in the same place, as in FamilyCut and ProfMute
@@ -202,8 +204,9 @@ class Home(tk.Tk):
         ttk.Button(qb, text="Stop the running job", command=self.stop_job).pack(side="left", padx=6)
         qframe = ttk.Frame(right)
         qframe.pack(fill="both", expand=True)
-        self.qtree = ttk.Treeview(qframe, columns=("what", "state"), show="headings", height=5, selectmode="extended")
-        for key, text, w in (("what", "Job", 280), ("state", "State", 100)):
+        self.qtree = ttk.Treeview(qframe, columns=("what", "state"), show="headings", height=2,   # (it fills the
+                                  selectmode="extended")                                       #  room there is)
+        for key, text, w in (("what", "Job", int(260 * fs.scale(self))), ("state", "State", int(100 * fs.scale(self)))):
             self.qtree.heading(key, text=text)
             self.qtree.column(key, width=w, anchor="w")
         qscroll = ttk.Scrollbar(qframe, command=self.qtree.yview)
@@ -501,7 +504,9 @@ class Home(tk.Tk):
         win.title("SubSync - Settings")
         win.transient(self)
         win.configure(bg=DARK["bg"])
-        outer = ttk.Frame(win, padding=14)            # tabs, as in FamilyCut's and ProfMute's Settings
+        area = fs.ScrollArea(win)          # scrolled when the screen is too small for it (Save and Cancel stay in view)
+        area.pack(fill="both", expand=True)
+        outer = ttk.Frame(area.inner, padding=(14, 14, 14, 0))   # tabs, as in FamilyCut's and ProfMute's Settings
         outer.pack(fill="both", expand=True)
         tabs = ttk.Notebook(outer)
         tabs.pack(fill="both", expand=True)
@@ -533,10 +538,11 @@ class Home(tk.Tk):
             self.found.clear()
             self.view.load()
 
-        bottom = ttk.Frame(outer)
-        bottom.pack(anchor="e", pady=(12, 0))
+        bottom = ttk.Frame(win, padding=(14, 12, 14, 14))
+        bottom.pack(side="bottom", anchor="e", before=area)
         ttk.Button(bottom, text="Save", command=save).pack(side="left")
         ttk.Button(bottom, text="Cancel", command=win.destroy).pack(side="left", padx=(8, 0))
+        fs.fit_dialog(win, area)
         win.grab_set()
 
     def close(self):

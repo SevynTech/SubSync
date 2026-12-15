@@ -16,7 +16,7 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("SubSync")]
 [assembly: AssemblyProduct("SubSync")]
 [assembly: AssemblyDescription("Puts subtitle files back in step with their movies")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 static class Launcher
 {

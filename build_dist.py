@@ -22,7 +22,7 @@ APP = DIST / "SubSync"
 CSC = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
 
 UV_SHA256 = "2bfbe53d3cc95799e98fa08323b04844fc01d4f8c87dd5c00089e43f6554f162"      # uv 0.13.0, official Windows build
-COPY = ["subsync.py", "subsync_gui.py", "editions.py", "libraryview.py", "notify.py", "downloads.py", "logins.py", "subsync.ico",
+COPY = ["subsync.py", "subsync_gui.py", "editions.py", "libraryview.py", "fitscreen.py", "notify.py", "downloads.py", "logins.py", "subsync.ico",
         "pyproject.toml", "uv.lock", "README.md", "CHANGELOG.md", "LICENSE", "THIRD-PARTY-NOTICES.md",
         "launcher/SubSync.cs", "launcher/make_icon.py",
         "licenses/uv-LICENSE-MIT.txt", "licenses/uv-LICENSE-APACHE.txt"]

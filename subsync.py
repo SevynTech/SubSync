@@ -34,7 +34,7 @@ from pathlib import Path
 import downloads
 import logins
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 HERE = Path(__file__).resolve().parent
 # Programs (ffmpeg and the like) are only run from where they are installed: without this, Windows looks in the current
 # folder first. The programs started from here inherit it.
