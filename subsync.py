@@ -34,7 +34,7 @@ from pathlib import Path
 import downloads
 import logins
 
-VERSION = "1.0.2"
+VERSION = "1.0.2.1"
 HERE = Path(__file__).resolve().parent
 # Programs (ffmpeg and the like) are only run from where they are installed: without this, Windows looks in the current
 # folder first. The programs started from here inherit it.
@@ -133,7 +133,7 @@ LIBRARIES = ("movies", "tv")
 
 
 def load_libraries():
-    """The Plex library folders {"movies", "tv"}: SubSync's own, or (none set yet) FamilyCut's or ProfMute's."""
+    """The library folders {"movies", "tv"}: SubSync's own, or (none set yet) FamilyCut's or ProfMute's."""
     def pick(data):
         libs = data.get("libraries") if isinstance(data, dict) else None
         libs = libs if isinstance(libs, dict) else {}

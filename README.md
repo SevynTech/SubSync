@@ -150,7 +150,7 @@ Windows may show "Windows protected your PC" because the file is not signed. Cho
 
 ## Using it
 
-1. **Settings** (optional): your Plex movie and TV library folders. Until you set them, the ones set in FamilyCut or
+1. **Settings** (optional): your movie and TV library folders (Plex or Jellyfin). Until you set them, the ones set in FamilyCut or
    ProfMute are used. A movie outside your libraries can be added with **Add files...** or **Add folder...**.
 2. **Pick** one movie or many (Ctrl or Shift, Ctrl+A for all). A TV show or a season counts as all its episodes. The
    **Subtitles** column shows which file SubSync will use: `Movie.en.srt` first, then `Movie.eng.srt`, then
