@@ -1,4 +1,4 @@
-"""subsync_gui - SubSync's window: your Plex movies and TV shows with their subtitle files, and a queue that checks
+"""subsync_gui - SubSync's window: your movies and TV shows with their subtitle files, and a queue that checks
 and fixes them one after another (subsync.py does the work, in its own process, so the window stays free).
 
     uv run pythonw subsync_gui.py
@@ -511,11 +511,11 @@ class Home(tk.Tk):
         tabs = ttk.Notebook(outer)
         tabs.pack(fill="both", expand=True)
         box, alerts = (ttk.Frame(tabs, padding=18) for _ in range(2))
-        tabs.add(box, text="  Plex  ")
+        tabs.add(box, text="  Libraries  ")
         tabs.add(alerts, text="  Notifications  ")
-        ttk.Label(box, text="Plex libraries", style="Head.TLabel").grid(row=0, column=0, columnspan=3, sticky="w")
+        ttk.Label(box, text="Libraries", style="Head.TLabel").grid(row=0, column=0, columnspan=3, sticky="w")
         ttk.Label(box, style="Muted.TLabel", wraplength=640, justify="left", text=(
-            "The folders of your Plex movie and TV libraries, so they are listed here. Until you set them, the ones "
+            "The folders of your movie and TV libraries (Plex or Jellyfin), so they are listed here. Until you set them, the ones "
             "set in FamilyCut or ProfMute are used.")).grid(row=1, column=0, columnspan=3, sticky="w", pady=(0, 6))
         libs = ss.load_libraries()
         vars_ = {}

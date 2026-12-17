@@ -1,5 +1,10 @@
 # Changelog
 
+## Not released yet: Jellyfin
+
+- The **Plex** settings tab is now called **Libraries**: the library folders work the same for Jellyfin (ProfMute and
+  FamilyCut can now name their editions for Jellyfin).
+
 ## 1.0.2 - 2026-12-15
 
 - **Bigger Windows text and small screens.** With Windows' Scale at 125 % or more, or on a laptop screen, the right
