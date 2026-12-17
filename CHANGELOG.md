@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released yet: Jellyfin
+## 1.0.2.1 - 2026-12-16 - Jellyfin test (pre-release, not tested on a Jellyfin server)
 
 - The **Plex** settings tab is now called **Libraries**: the library folders work the same for Jellyfin (ProfMute and
   FamilyCut can now name their editions for Jellyfin).
