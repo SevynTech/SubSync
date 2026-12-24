@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 - not released yet
+
+- **The Show filter works for TV shows too.** It was greyed out there. Now it lists only the shows and seasons with an episode that fits, with only those episodes in them, and picking a show or a season picks only those (the first time, it takes a moment to read every episode).
+
 ## 1.0.2 - 2026-12-15
 
 - **Bigger Windows text and small screens.** With Windows' Scale at 125 % or more, or on a laptop screen, the right
