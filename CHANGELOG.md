@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.4 - unreleased
+## 1.0.4 - 2026-12-30
 
 - **Double-click a job in the queue to see its own messages**, and why it failed, in a window of its own. It follows
   a job that is still running, and remembers its size and place.
