@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.4 - unreleased
+
+- **Double-click a job in the queue to see its own messages**, and why it failed, in a window of its own. It follows
+  a job that is still running, and remembers its size and place.
+- **The messages stay where you scroll them.** Scrolled up to read something, they no longer jump back to the bottom
+  with every new line; scroll back down and they follow again.
+- **A crash says so.** With the PC short of memory, a job could end without a word about why. Now the queue and the messages say that it crashed,
+  how little memory was free, and the last messages say where.
+
 ## 1.0.3 - 2026-12-26
 
 - **The Show filter works for TV shows too.** It was greyed out there. Now it lists only the shows and seasons with an episode that fits, with only those episodes in them, and picking a show or a season picks only those (the first time, it takes a moment to read every episode).

@@ -213,6 +213,8 @@ class Home(tk.Tk):
         self.qtree.configure(yscrollcommand=qscroll.set)
         qscroll.pack(side="right", fill="y")
         self.qtree.pack(side="left", fill="both", expand=True)
+        lv.Tooltip(self.qtree, "Double-click a job to see its own messages and, if it failed, why.")
+        self.qtree.bind("<Double-1>", self.open_job)
 
         pane = ttk.Frame(self.split, padding=(0, 8, 0, 0))
         self.text = tk.Text(pane, height=6, wrap="word", state="disabled", font=("Consolas", 10),
@@ -223,6 +225,7 @@ class Home(tk.Tk):
         scroll.pack(side="right", fill="y")
         self.text.pack(side="left", fill="both", expand=True)
         self.text.configure(yscrollcommand=scroll.set)
+        self.job_win = lv.JobWindow(self, "SubSync", (ss.load_settings, ss.save_settings), self.text)
         self.split.add(panes, weight=3)
         self.split.add(pane, weight=1)
         self.after(150, self.restore_divider)
@@ -237,8 +240,11 @@ class Home(tk.Tk):
             return self.after(100, lambda: self.restore_divider(tries - 1))
         self.split.sashpos(0, max(200, min(at, height - 80)))
 
-    def log(self, line, progress=False):
-        t = self.text
+    def log(self, line, progress=False, job=None):
+        """A line in the messages; job: about this job, so in its own messages too (see open_job)."""
+        if job:
+            job["log"].add(line, progress)
+        t, end = self.text, lv.follow(self.text)
         t.configure(state="normal")
         if progress and self.log_progress:
             t.delete("progress", "end-1c")
@@ -250,7 +256,8 @@ class Home(tk.Tk):
         extra = int(t.index("end-1c").split(".")[0]) - LOG_LINES
         if extra > 0:
             t.delete("1.0", f"{extra + 1}.0")
-        t.see("end")
+        if end:                     # (scrolled up to read something: left there)
+            t.see("end")
         t.configure(state="disabled")
 
     def view_note(self, kind, text):
@@ -338,13 +345,21 @@ class Home(tk.Tk):
             if any(j["movie"] == movie and j["state"] in ("waiting", "running") for j in self.jobs):
                 continue
             job = {"id": str(self.next_id), "movie": movie, "srt": srt, "check": check, "state": "waiting",
-                   "method": METHODS[self.method.get()], "keep": self.keep.get(), "fill": self.fill.get()}
+                   "method": METHODS[self.method.get()], "keep": self.keep.get(), "fill": self.fill.get(),
+                   "log": lv.JobLog(), "error": ""}
             self.next_id += 1
             self.jobs.append(job)
             self.qtree.insert("", "end", iid=job["id"], values=(("Check  " if check else "Sync  ") + movie.stem,
                                                                  "Waiting"))
         if notes:
             messagebox.showinfo("SubSync", "Not added:\n" + "\n".join(notes), parent=self)
+
+    def open_job(self, event):
+        """A job double-clicked in the queue: its own messages, and why it failed."""
+        job = next((j for j in self.jobs if j["id"] == self.qtree.identify_row(event.y)), None)
+        if job:
+            self.job_win.show(lambda: dict(title=("Check  " if job["check"] else "Sync  ") + job["movie"].stem,
+                                           state=job["state"].capitalize(), error=job["error"], log=job["log"]))
 
     def remove_jobs(self):
         for iid in self.qtree.selection():
@@ -384,7 +399,7 @@ class Home(tk.Tk):
                "--method", job["method"], "--json", str(job["json"])]
         cmd += (["--check"] if job["check"] else []) + (["--keep"] if job["keep"] else []) + \
                (["--fill"] if job["fill"] else [])
-        env = dict(os.environ, PYTHONIOENCODING="utf-8")
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONFAULTHANDLER="1")   # (a crash then says where)
         self.proc = subprocess.Popen(cmd, cwd=str(ss.HERE), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                      stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", env=env,
                                      creationflags=ss.NO_WINDOW)
@@ -422,7 +437,9 @@ class Home(tk.Tk):
         if job.get("stopping"):
             state, words = "stopped", "Stopped."
         elif code or result.get("error"):
-            state, words = "failed", result.get("error") or f"Failed (code {code}); see the messages."
+            state, words = "failed", result.get("error") or job["log"].why_ended(code)
+            job["error"] = words
+            self.log(f"FAILED: {words}", job=job)
         else:
             state, words = "done", result.get("text", "Done.")
         job["state"] = state
@@ -447,6 +464,8 @@ class Home(tk.Tk):
                     said=lambda text: self.lines.put(("note", text)))
 
     def poll(self):
+        if self.job:
+            self.job["log"].watch_memory()
         try:
             while True:
                 key, movie, subs = self.answers.get_nowait()
@@ -464,7 +483,7 @@ class Home(tk.Tk):
                 kind, data = self.lines.get_nowait()
                 if kind == "line":
                     progress = data.startswith("\r")
-                    self.log(data.lstrip("\r"), progress)
+                    self.log(data.lstrip("\r"), progress, self.job)
                 elif kind == "note":
                     self.log(data)
                 else:
